@@ -136,7 +136,9 @@ void * undo_alloc(int size){
   if(undo_exhaust_break_early && undo_heap_freeptr + size > (UNDO_HEAP_DIM - (1<<15))){
     undo_exhaust_break_early = 0;
     breakpt("Undo heap about to exhaust");};
-  if(undo_heap_freeptr + size > UNDO_HEAP_DIM)berror("undo heap exhausted");
+  if(undo_heap_freeptr + size > UNDO_HEAP_DIM){
+    undo_exhaust_break_early = 1;
+    berror("undo heap exhausted");}
   void * result = &undo_heap[undo_heap_freeptr];
   undo_heap_freeptr += size;
   memset(result,0,size);
@@ -152,8 +154,15 @@ typedef struct undopair_int{
 undopair_int undo_trail_int[UNDO_TRAIL_INT_DIM];
 int undo_trail_int_freeptr;
 
+int undo_int_trail_break_early = 1;
+
 int undo_set_int_proc(int * loc, int val){
-  if(undo_trail_int_freeptr == UNDO_TRAIL_INT_DIM)berror("undo int trail exhausted");
+  if(undo_int_trail_break_early && undo_trail_int_freeptr > (UNDO_TRAIL_INT_DIM - (1<<15))){
+    undo_int_trail_break_early = 0;
+    breakpt("Undo int trail about to exhaust");}
+  if(undo_trail_int_freeptr == UNDO_TRAIL_INT_DIM){
+    undo_int_trail_break_early = 1;
+    berror("undo int trail exhausted");};
   undo_trail_int[undo_trail_int_freeptr].location = loc;
   undo_trail_int[undo_trail_int_freeptr++].oldval = *loc;
   *loc = val;}
@@ -169,8 +178,15 @@ typedef struct undopair{
 undopair undo_trail[UNDO_TRAIL_DIM];
 int undo_trail_freeptr;
 
+int undo_trail_break_early = 1;
+
 voidptr undo_set_proc(void ** loc, void * val){
-  if(undo_trail_freeptr == UNDO_TRAIL_DIM)berror("undo trail exhausted");
+  if(undo_trail_break_early && undo_trail_int_freeptr > (UNDO_TRAIL_DIM - (1<<15))){
+    undo_trail_break_early = 0;
+    breakpt("Undo trail about to exhaust");}
+  if(undo_trail_freeptr == UNDO_TRAIL_DIM){
+    undo_trail_break_early = 1;
+    berror("undo trail exhausted");};
   undo_trail[undo_trail_freeptr].location = loc;
   undo_trail[undo_trail_freeptr++].oldval = *loc;
   return *loc = val;}
