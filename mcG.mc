@@ -464,7 +464,7 @@ umacro{lambda $outtype($freevars)($args){$body}}{ // all free variables must be 
   expptr f = gensym(`f);
   if(args == `{})add_form(`{void $pname(voidptrptr $cname){${wrap_body(freevars,cname,1,body)}}});
   else
-  add_form(`{void $pname(voidptrptr $cname,$args){${wrap_body(freevars,cname,1,body)}}});
+  add_form(`{$outtype $pname(voidptrptr $cname,$args){${wrap_body(freevars,cname,1,body)}}});
   return `{({
 	      void** $cname = undo_alloc(${int_exp(sizeof(void*)*(1 + comma_length(freevars)))});
 	      *$cname = $pname;
@@ -479,7 +479,7 @@ umacro{stack_lambda $outtype($freevars)($args){$body}}{ // all free variables mu
   expptr f = gensym(`f);
   if(args == `{})add_form(`{void $pname(voidptrptr $cname){${wrap_body(freevars,cname,1,body)}}});
   else
-  add_form(`{void $pname(voidptrptr $cname,$args){${wrap_body(freevars,cname,1,body)}}});
+  add_form(`{$outtype $pname(voidptrptr $cname,$args){${wrap_body(freevars,cname,1,body)}}});
   return `{({
 	      void** $cname = stack_alloc(${int_exp(sizeof(void*)*(1 + comma_length(freevars)))});
 	      *$cname = $pname;
