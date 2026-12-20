@@ -130,44 +130,45 @@ premacros.h (included form mc.h included above) contains the declarations of the
 
 int undo_heap_freeptr;
 
-int undo_exhaust_break_early = 1;
+int undo_margin = (1<<20);
+int UNDO_MARGIN_INCREMENT = (1<<16);
 
 void * undo_alloc(int size){
-  if(undo_exhaust_break_early && undo_heap_freeptr + size > (UNDO_HEAP_DIM - (1<<15))){
-    undo_exhaust_break_early = 0;
-    breakpt("Undo heap about to exhaust");};
-  if(undo_heap_freeptr + size > UNDO_HEAP_DIM){
-    undo_exhaust_break_early = 1;
-    berror("undo heap exhausted");}
+  if(undo_heap_freeptr + size > UNDO_HEAP_DIM - undo_margin){
+    if(undo_margin > UNDO_MARGIN_INCREMENT){
+      undo_margin = undo_margin - UNDO_MARGIN_INCREMENT;
+      berror("undo heap exhausted, extended a little");}
+    else{
+      undo_margin = 0;
+      berror("undo heap exhausted");};};
   void * result = &undo_heap[undo_heap_freeptr];
   undo_heap_freeptr += size;
   memset(result,0,size);
-  return result;
-}
+  return result;}
 
 typedef struct undopair_int{
   int * location;
   int oldval;
 }undopair_int;
 
-#define UNDO_TRAIL_INT_DIM  (1 << 22)
+#define UNDO_TRAIL_INT_DIM  (1 << 24)
 undopair_int undo_trail_int[UNDO_TRAIL_INT_DIM];
 int undo_trail_int_freeptr;
 
-int undo_int_trail_break_early = 1;
+int undo_trail_int_margin = (1<<20);
+int UNDO_TRAIL_INT_MARGIN_INCREMENT = (1<<16);
 
 int undo_set_int_proc(int * loc, int val){
-  if(undo_int_trail_break_early && undo_trail_int_freeptr > (UNDO_TRAIL_INT_DIM - (1<<15))){
-    undo_int_trail_break_early = 0;
-    breakpt("Undo int trail about to exhaust");}
-  if(undo_trail_int_freeptr == UNDO_TRAIL_INT_DIM){
-    undo_int_trail_break_early = 1;
-    berror("undo int trail exhausted");};
+  if(undo_trail_int_freeptr > (UNDO_TRAIL_INT_DIM - undo_trail_int_margin)){
+    if(undo_trail_int_margin > UNDO_TRAIL_INT_MARGIN_INCREMENT){
+      undo_trail_int_margin = undo_trail_int_margin - UNDO_TRAIL_INT_MARGIN_INCREMENT;
+      berror("Undo int trail exhausted, extended a little");}
+    else{
+      undo_trail_int_margin = 0;
+      berror("undo int trail exhausted");};};
   undo_trail_int[undo_trail_int_freeptr].location = loc;
   undo_trail_int[undo_trail_int_freeptr++].oldval = *loc;
   *loc = val;}
-
-
 
 typedef struct undopair{
   void * * location;
@@ -178,15 +179,17 @@ typedef struct undopair{
 undopair undo_trail[UNDO_TRAIL_DIM];
 int undo_trail_freeptr;
 
-int undo_trail_break_early = 1;
+int undo_trail_margin = (1<<20);
+int UNDO_TRAIL_MARGIN_INCREMENT = (1<<16);
 
 voidptr undo_set_proc(void ** loc, void * val){
-  if(undo_trail_break_early && undo_trail_int_freeptr > (UNDO_TRAIL_DIM - (1<<15))){
-    undo_trail_break_early = 0;
-    breakpt("Undo trail about to exhaust");}
-  if(undo_trail_freeptr == UNDO_TRAIL_DIM){
-    undo_trail_break_early = 1;
-    berror("undo trail exhausted");};
+  if(undo_trail_freeptr > (UNDO_TRAIL_DIM - undo_trail_margin)){
+    if(undo_trail_margin > UNDO_TRAIL_MARGIN_INCREMENT){
+      undo_trail_margin = undo_trail_margin - UNDO_TRAIL_MARGIN_INCREMENT;
+      berror("Undo trail exhausted, extended a little");}
+    else{
+      undo_trail_margin = 0;
+      berror("undo trail exhausted");};};
   undo_trail[undo_trail_freeptr].location = loc;
   undo_trail[undo_trail_freeptr++].oldval = *loc;
   return *loc = val;}
